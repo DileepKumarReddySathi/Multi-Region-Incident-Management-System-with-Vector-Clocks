@@ -1,0 +1,17 @@
+# Binaries
+main
+main.exe
+
+# Docker
+.docker/
+
+# Environment
+.env
+
+# Temp files
+test.json
+simulation_output.txt
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  db-us:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: incidents_us
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d incidents_us"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  region-us:
+    build: .
+    environment:
+      DATABASE_URL: postgres://user:password@db-us:5432/incidents_us?sslmode=disable
+      REGION_ID: us
+      PEERS: "http://region-eu:8080,http://region-apac:8080"
+      PORT: 8080
+    ports:
+      - "8081:8080"
+    depends_on:
+      db-us:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-eu:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: incidents_eu
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d incidents_eu"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  region-eu:
+    build: .
+    environment:
+      DATABASE_URL: postgres://user:password@db-eu:5432/incidents_eu?sslmode=disable
+      REGION_ID: eu
+      PEERS: "http://region-us:8080,http://region-apac:8080"
+      PORT: 8080
+    ports:
+      - "8082:8080"
+    depends_on:
+      db-eu:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-apac:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: incidents_apac
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d incidents_apac"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  region-apac:
+    build: .
+    environment:
+      DATABASE_URL: postgres://user:password@db-apac:5432/incidents_apac?sslmode=disable
+      REGION_ID: apac
+      PEERS: "http://region-us:8080,http://region-eu:8080"
+      PORT: 8080
+    ports:
+      - "8083:8080"
+    depends_on:
+      db-apac:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
